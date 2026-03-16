@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hania's Birthday Quest 💎</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #ff758c; --secondary: #ff7eb3; --accent: #ffd700; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'Poppins', sans-serif; background: #fffbff; overflow: hidden; }
+
+        /* Magic Tap Effect */
+        .tap-effect { position: absolute; pointer-events: none; font-size: 20px; animation: popOut 0.8s ease-out forwards; z-index: 9999; }
+        @keyframes popOut { 0% { transform: scale(0); opacity: 1; } 100% { transform: scale(3) translateY(-50px); opacity: 0; } }
+
+        /* Stage Styling */
+        .stage { position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.8s cubic-bezier(0.4, 0, 0.2, 1); padding: 20px; text-align: center; }
+        .hidden { opacity: 0; transform: scale(0.8) rotate(-5deg); pointer-events: none; }
+        
+        .card { background: white; padding: 35px 25px; border-radius: 40px; box-shadow: 0 25px 60px rgba(255,117,140,0.15); width: 100%; max-width: 400px; border: 1px solid #fff0f3; position: relative; }
+        
+        /* Interactive Game: Star Catcher */
+        #gameCanvas { width: 100%; height: 200px; background: #fdf2f5; border-radius: 20px; position: relative; overflow: hidden; border: 2px dashed var(--primary); margin: 15px 0; }
+        .falling-star { position: absolute; font-size: 25px; cursor: pointer; transition: 0.1s; }
+
+        /* Contract Styling */
+        .contract-item { display: flex; align-items: center; background: #fff9fa; padding: 10px; margin: 8px 0; border-radius: 12px; font-size: 13px; border: 1px solid #ffe4e8; text-align: left; }
+        .contract-item input { margin-right: 12px; accent-color: var(--primary); width: 18px; height: 18px; }
+
+        /* Letter Box */
+        .letter-scroll { font-family: 'Poppins', sans-serif; text-align: left; font-size: 14px; line-height: 1.8; color: #444; height: 280px; overflow-y: auto; padding: 15px; background: #fff; border-radius: 15px; border-left: 5px solid var(--primary); }
+        .signature { font-family: 'Dancing Script', cursive; font-size: 24px; color: var(--primary); margin-top: 15px; }
+
+        .btn { background: linear-gradient(45deg, var(--primary), var(--secondary)); color: white; border: none; padding: 16px 35px; border-radius: 50px; font-weight: 700; cursor: pointer; margin-top: 15px; width: 100%; transition: 0.3s; box-shadow: 0 8px 20px rgba(255,117,140,0.3); }
+    </style>
+</head>
+<body onclick="createTapEffect(event)">
+
+    <div class="stage" id="s1">
+        <div class="card">
+            <h1 style="color: var(--primary);">Hania's Secret Vault</h1>
+            <p style="font-size: 14px; color: #888;">Only the Birthday Queen can enter.</p>
+            <input type="text" id="pass" placeholder="Enter Secret Keyword..." style="width: 100%; padding: 15px; border-radius: 15px; border: 2px solid #eee; margin-bottom: 10px; text-align: center; outline: none;">
+            <button class="btn" onclick="checkGate()">Unlock 💎</button>
+            <p style="font-size: 11px; color: #bbb; margin-top: 10px;">Hint: Your Name + 2026</p>
+        </div>
+    </div>
+
+    <div class="stage hidden" id="s2">
+        <div class="card">
+            <h2 style="color: var(--primary);">Energy Recharge!</h2>
+            <p style="font-size: 13px;">Tap 5 falling stars to power up the birthday magic!</p>
+            <div id="gameCanvas"></div>
+            <h3 id="scoreText" style="color: var(--primary);">Stars: 0/5</h3>
+            <button class="btn" id="gameBtn" style="display:none;" onclick="go(3)">Next Stage ➡</button>
+        </div>
+    </div>
+
+    <div class="stage hidden" id="s3">
+        <div class="card">
+            <h2 style="color: var(--primary);">The Birthday Decree</h2>
+            <p style="font-size: 13px;">Hania, you must agree to these terms today:</p>
+            <div class="contract-item"><input type="checkbox" class="cb"> I will eat the biggest slice of cake.</div>
+            <div class="contract-item"><input type="checkbox" class="cb"> I am the smartest sibling today.</div>
+            <div class="contract-item"><input type="checkbox" class="cb"> I will smile until my face hurts.</div>
+            <div class="contract-item"><input type="checkbox" class="cb"> Brother is the best gift-giver ever.</div>
+            <button class="btn" id="contractBtn" onclick="checkContract()">Sign & Continue ✍️</button>
+        </div>
+    </div>
+
+    <div class="stage hidden" id="s4">
+        <div class="card" id="finalCard">
+            <h2 style="color: var(--primary); margin: 0 0 10px 0;">Happy Birthday, Hania! 🎂</h2>
+            <div class="letter-scroll" id="typedLetter"></div>
+            <div class="signature">With love, Your Brother</div>
+        </div>
+        <button class="btn" onclick="saveMem()">📸 Download This Memory</button>
+    </div>
+
+    <script>
+        const wishText = `To my wonderful sister Hania,\n\nHappy Birthday! Today is a celebration of you and the incredible person you are. Since it is your special day, I wanted to take a moment to tell you how much you mean to me. \n\nHaving you as a sister is one of life's greatest blessings. We might fight, argue, and drive each other crazy, but deep down, I am so incredibly proud to be your brother. You are resilient, kind, and you have a spark that brightens up even the dullest days. \n\nI hope this year brings you everything you’ve been dreaming of—academic success, true joy, and endless adventures. Never let anyone dim your light or tell you that your dreams are too big. You have the strength to achieve anything you set your mind to.\n\nThank you for being my lifelong friend, my secret-keeper, and the person who knows me best. I promise to always have your back, no matter what. Enjoy every single moment of today, Hania. You deserve all the cake, all the gifts, and all the happiness in the world!\n\nHappy Birthday, Hania! You truly are a diamond. ✨`;
+
+        function createTapEffect(e) {
+            const tap = document.createElement('div');
+            tap.className = 'tap-effect';
+            tap.innerHTML = '💖';
+            tap.style.left = e.clientX + 'px';
+            tap.style.top = e.clientY + 'px';
+            document.body.appendChild(tap);
+            setTimeout(() => tap.remove(), 800);
+        }
+
+        function go(n) {
+            document.querySelectorAll('.stage').forEach(s => s.classList.add('hidden'));
+            document.getElementById('s' + n).classList.remove('hidden');
+        }
+
+        function checkGate() {
+            if(document.getElementById('pass').value.toLowerCase() === 'hania2026') {
+                go(2);
+                initGame();
+            } else { alert("Access Denied! Only Hania can enter."); }
+        }
+
+        // Game Logic
+        let score = 0;
+        function initGame() {
+            const canvas = document.getElementById('gameCanvas');
+            const timer = setInterval(() => {
+                if(score >= 5) { clearInterval(timer); return; }
+                const star = document.createElement('div');
+                star.className = 'falling-star';
+                star.innerHTML = '⭐';
+                star.style.left = Math.random() * 90 + '%';
+                star.style.top = '-50px';
+                canvas.appendChild(star);
+                
+                let pos = -50;
+                const fall = setInterval(() => {
+                    pos += 3;
+                    star.style.top = pos + 'px';
+                    if(pos > 250) { clearInterval(fall); star.remove(); }
+                }, 20);
+
+                star.onclick = () => {
+                    score++;
+                    document.getElementById('scoreText').innerText = `Stars: ${score}/5`;
+                    star.innerHTML = '✨';
+                    setTimeout(() => star.remove(), 100);
+                    if(score >= 5) {
+                        document.getElementById('gameBtn').style.display = 'block';
+                        document.getElementById('scoreText').innerText = "POWERED UP! ⚡";
+                    }
+                };
+            }, 1000);
+        }
+
+        function checkContract() {
+            const checks = document.querySelectorAll('.cb');
+            let all = true;
+            checks.forEach(c => { if(!c.checked) all = false; });
+            if(all) { go(4); typeMsg(); startConfetti(); }
+            else { alert("You must agree to all Birthday Terms, Hania! 😂"); }
+        }
+
+        function typeMsg() {
+            let i = 0;
+            const target = document.getElementById('typedLetter');
+            function typing() {
+                if (i < wishText.length) {
+                    target.innerHTML += wishText.charAt(i) === '\n' ? '<br>' : wishText.charAt(i);
+                    i++;
+                    target.scrollTop = target.scrollHeight;
+                    setTimeout(typing, 35);
+                }
+            }
+            typing();
+        }
+
+        function startConfetti() {
+            setInterval(() => {
+                const c = document.createElement('div');
+                c.style.position = 'fixed';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.top = '-10px';
+                c.innerHTML = '🎈';
+                c.style.fontSize = '20px';
+                c.animate([{transform:'translateY(0)'},{transform:'translateY(100vh)'}], 3000);
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 3000);
+            }, 200);
+        }
+
+        function saveMem() {
+            html2canvas(document.getElementById('finalCard')).then(canvas => {
+                const a = document.createElement('a');
+                a.download = 'Hania_Birthday_Diamond.png';
+                a.href = canvas.toDataURL();
+                a.click();
+            });
+        }
+    </script>
+</body>
+</html>
